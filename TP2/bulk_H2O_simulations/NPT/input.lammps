@@ -1,0 +1,113 @@
+# Reference: M. Orsi, Comparative assessment of the ELBA coarse-grained 
+# model for water, Molecular Physics (2014), 112, 1566-1576
+
+###################################### system definition######################################
+units real
+atom_style full # at_id 
+
+# read atom positions, bonds and angles (from data file) and forcefield
+read_data ../data.singleTIP4P-2005.lammps
+include ../forcefield.TIP4P-2005.lammps
+
+# create a simulation box containing 512 molecules
+replicate 8 8 8
+
+
+####################################### variable definitions ###################################
+variable Nrun equal 200000 # run duration in fs
+
+# variable for fix ave/time (average quantities)
+variable Nf equal 100          # Nfreq = calculate averages every this many time steps
+variable Ne equal 10           # Nevery = use input values every this many time steps
+variable Nr equal ${Nf}/${Ne}  # Nrepeat = nb of times to use input values for calculating averages
+variable Nr_rdf equal 0.5*${Nrun}/${Ne} # Nrepeat = nb of times to use input values for calculating average RDF
+
+variable Ndump equal 1000      # save atom position this many timestep
+
+# variables to calculate the density
+variable watMoleMass equal 15.9994+(2*1.0079)          # (g/mol)
+variable nAvog equal 6.0221415e23                        # Avogadro's number
+variable watMoleculeMass equal (${watMoleMass}/${nAvog}) # /(g/molecule)
+
+variable A3_in_cm3 equal 1e-24                           # Angstrom^3 in cm^3
+
+variable nAtoms equal atoms           # nb of atoms in the simulation
+variable nMolecules equal v_nAtoms/3  # nb of molecules in the simulation
+
+# Thermostat and barostat
+variable Text equal 298.0   # K
+variable Pext equal   1.0   # atm
+
+# create virtual group to select atoms later
+group hydrogen type 1
+group oxygen type 2
+
+
+############################ Simulation parameters ###########################
+timestep 1.0
+
+# set an initial velocity
+velocity all create ${Text} 1234 # https://docs.lammps.org/velocity.html
+
+# parameters for neighbor list, ignore it for now
+neighbor 2.0 bin
+neigh_modify every 1 delay 0 check yes
+
+# constrain bonds (rigid water model). out of the scope
+fix constrain all shake 1.0e-4 100 0 b 1 a 1  # id group-id shake tol iter Nprint b btype a atype
+
+# thermostat and barostat
+fix myNPT all npt temp ${Text} ${Text} 100.0 iso ${Pext} ${Pext} 1000.0 # https://docs.lammps.org/fix_nh.html#fix-npt-command
+
+# This command can be used to ensure the entire collection of atoms (or a subset of them) does not drift or rotate during the simulation due to random perturbations (e.g. fix langevin thermostatting). Out of the scope
+fix removeMomentum all momentum 1 linear 1 1 1
+
+
+################################# output #######################################
+# temperature
+compute T all temp
+fix TempAve all ave/time ${Ne} ${Nr} ${Nf} c_T file temperature.dat # input values every Ne, Nr times to calculate the average. The average is calculated every Nf
+
+# pressure
+variable P equal press
+fix PressAve all ave/time ${Ne} ${Nr} ${Nf} v_P file pressure.dat
+
+# potential energy
+compute PE all pe pair kspace                         
+variable PE_Mol equal c_PE/v_nMolecules
+fix PEAve_Mol all ave/time ${Ne} ${Nr} ${Nf} v_PE_Mol file pe.dat
+
+# box size, volume and density
+variable V equal vol
+variable l_x equal lx
+variable l_y equal ly
+variable l_z equal lz
+variable Dens equal v_nMolecules*${watMoleculeMass}/(vol*${A3_in_cm3})
+fix volAve all ave/time ${Ne} ${Nr} ${Nf} v_V v_l_x v_l_y v_l_z file volume.dat
+fix DensAve all ave/time ${Ne} ${Nr} ${Nf} v_Dens file density.dat
+
+# mean square displacement
+compute	msd oxygen msd com yes
+fix msd oxygen ave/time 1000 1 1000 c_msd[1] c_msd[2] c_msd[3] c_msd[4] file msd.dat # msd along x, y, z and (x,y,z)
+
+# radial distribution function
+compute rdf all rdf 1000 2 2 # oxygen-oxygen
+fix rdf all ave/time ${Ne} ${Nr_rdf} ${Nrun} c_rdf[*] file rdf.dat mode vector
+
+# quantities printed on the screen during the calc
+thermo_style custom step temp f_TempAve press f_PressAve f_PEAve_Mol f_DensAve 
+thermo_modify flush yes
+thermo ${Nf}
+
+# output trajectories
+dump trj       all atom ${Ndump} npt.lammpsdump
+dump_modify    trj sort id
+
+dump unwraptrj all custom ${Ndump} npt_unwraped.lammpsdump id type xu yu zu  # xu = x unscaled
+dump_modify    unwraptrj sort id
+
+# run
+run ${Nrun}
+
+# save the atom position at the last step
+write_data 512_H2O_end_npt.data

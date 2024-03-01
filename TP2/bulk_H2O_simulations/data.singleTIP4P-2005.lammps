@@ -1,0 +1,39 @@
+LAMMPS 'data.' description: This data file contains 1 water molecule.
+
+3 atoms
+2 bonds
+1 angles
+
+2 atom types # O and H
+1 bond types # O-H
+1 angle types # H-O-H
+
+# box definition in A
+0.0 3.1      xlo xhi
+0.0 3.1      ylo yhi
+0.0 3.1      zlo zhi
+
+### parameters specified in forcefield file ###
+# Masses 
+# H = 1  = 1.00794 # g/mole
+# O = 1  = 15.9994
+#
+# Pair Coeffs
+# H-H = 1 1 = 0
+# H-O = 1 2 = 0
+# O-O = 2 2 = 0.18520 3.1589
+
+Atoms # atom_style full = atId molId atType q x y z
+
+      1    1  2 -1.1128    1.00000    1.00000    0.6196 # O
+      2    1  1  0.5564    1.95840    1.00000    0.6196 # H
+      3    1  1  0.5564    0.76004    1.92787    0.6196 # H
+      
+Bonds #bId bType atId1 atId2
+
+      1   1      1      2 # O-H1
+      2   1      1      3 # O-H2
+
+Angles #aId aType atId1 atId2 atId3
+
+      1   1      2      1      3 # H1-O-H2
