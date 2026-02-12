@@ -6,7 +6,11 @@ Cours de dynamique moléculaire avec notebooks interactifs.
 
 Cliquez sur le badge ci-dessous pour lancer le notebook de cours avec RISE :
 
+**JupyterLab (interface moderne) :**
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/yannclaveau/description-semiclassique-des-interactions-atomiques/master?urlpath=lab/tree/cours-MD.ipynb)
+
+**Classic Notebook (meilleur support de RISE overview) :**
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/yannclaveau/description-semiclassique-des-interactions-atomiques/master?urlpath=tree/cours-MD.ipynb)
 
 ## Utilisation
 
